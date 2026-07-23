@@ -1,65 +1,188 @@
-import Image from "next/image";
+"use client";
+
+import { useState, useEffect } from "react";
+import confetti from "canvas-confetti";
+
+import Navbar from "@/components/Navbar";
+import CommandPalette from "@/components/CommandPalette";
+import TerminalOverlay from "@/components/TerminalOverlay";
+import AchievementToast from "@/components/AchievementToast";
+import CaseStudyModal from "@/components/CaseStudyModal";
+import ArticleReaderModal from "@/components/ArticleReaderModal";
+import CalendlyModal from "@/components/CalendlyModal";
+
+import HeroSection from "@/components/sections/HeroSection";
+import AboutStorySection from "@/components/sections/AboutStorySection";
+import AIStackSection from "@/components/sections/AIStackSection";
+import ProjectsSection from "@/components/sections/ProjectsSection";
+import AIAgentSection from "@/components/sections/AIAgentSection";
+import PersonalBrandSection from "@/components/sections/PersonalBrandSection";
+import TimelineSection from "@/components/sections/TimelineSection";
+import BlogSection from "@/components/sections/BlogSection";
+import ContactSection from "@/components/sections/ContactSection";
+import Footer from "@/components/Footer";
+
+import { Project, BlogPost, Achievement } from "@/lib/types";
+import { PROJECTS, BLOG_POSTS } from "@/lib/data";
+import { unlockAchievement } from "@/lib/achievements";
 
 export default function Home() {
+  const [darkMode, setDarkMode] = useState(false);
+  const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
+  const [terminalOpen, setTerminalOpen] = useState(false);
+  const [selectedProject, setSelectedProject] = useState<Project | null>(null);
+  const [selectedArticle, setSelectedArticle] = useState<BlogPost | null>(null);
+  const [bookingModalOpen, setBookingModalOpen] = useState(false);
+  const [unlockedAchievement, setUnlockedAchievement] = useState<Achievement | null>(null);
+
+  // Synchronize Dark Mode Class on Root
+  useEffect(() => {
+    if (darkMode) {
+      document.documentElement.classList.add("dark");
+    } else {
+      document.documentElement.classList.remove("dark");
+    }
+  }, [darkMode]);
+
+  // Konami Code Sequence Listener (Up Up Down Down Left Right Left Right B A)
+  useEffect(() => {
+    const konamiSequence = [
+      "ArrowUp",
+      "ArrowUp",
+      "ArrowDown",
+      "ArrowDown",
+      "ArrowLeft",
+      "ArrowRight",
+      "ArrowLeft",
+      "ArrowRight",
+      "b",
+      "a",
+    ];
+    let konamiIndex = 0;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === konamiSequence[konamiIndex]) {
+        konamiIndex++;
+        if (konamiIndex === konamiSequence.length) {
+          unlockAchievement("konami-master", (ach) => setUnlockedAchievement(ach));
+          confetti({ particleCount: 120, spread: 80, origin: { y: 0.6 } });
+          konamiIndex = 0;
+        }
+      } else {
+        konamiIndex = 0;
+      }
+
+      // Terminal shortcut: Ctrl+`
+      if (e.ctrlKey && e.key === "`") {
+        e.preventDefault();
+        setTerminalOpen((prev) => !prev);
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
+
+  const handleSelectProjectById = (id: string) => {
+    const found = PROJECTS.find((p) => p.id === id);
+    if (found) setSelectedProject(found);
+  };
+
+  const handleSelectArticleById = (id: string) => {
+    const found = BLOG_POSTS.find((b) => b.id === id);
+    if (found) setSelectedArticle(found);
+  };
+
+  const scrollToSection = (id: string) => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth" });
+    }
+  };
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
+    <div className="min-h-screen flex flex-col font-body bg-[#FAF8F3] dark:bg-[#101312] text-[#1B1B1B] dark:text-[#FAF8F3] selection:bg-[#CC6A32] selection:text-white transition-colors duration-300">
+      {/* Fixed Navigation Header */}
+      <Navbar
+        onOpenCommandPalette={() => setCommandPaletteOpen(true)}
+        onToggleTerminal={() => setTerminalOpen((prev) => !prev)}
+        onOpenAgent={() => scrollToSection("agent")}
+        darkMode={darkMode}
+        setDarkMode={setDarkMode}
+      />
+
+      {/* Main Content Sections */}
+      <main className="flex-1">
+        <HeroSection
+          onExploreWork={() => scrollToSection("projects")}
+          onMeetAI={() => scrollToSection("agent")}
         />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
+
+        <AboutStorySection />
+
+        <AIStackSection />
+
+        <ProjectsSection
+          onSelectProject={(project) => setSelectedProject(project)}
+        />
+
+        <AIAgentSection
+          onUnlockAchievement={(ach) => setUnlockedAchievement(ach)}
+        />
+
+        <PersonalBrandSection />
+
+        <TimelineSection />
+
+        <BlogSection
+          onSelectArticle={(article) => setSelectedArticle(article)}
+        />
+
+        <ContactSection
+          onOpenBooking={() => setBookingModalOpen(true)}
+        />
       </main>
+
+      {/* Minimal Editorial Footer */}
+      <Footer onToggleTerminal={() => setTerminalOpen((prev) => !prev)} />
+
+      {/* Overlays & Modals */}
+      <CommandPalette
+        isOpen={commandPaletteOpen}
+        onClose={() => setCommandPaletteOpen(false)}
+        onSelectProject={handleSelectProjectById}
+        onSelectArticle={handleSelectArticleById}
+        onOpenAgent={() => scrollToSection("agent")}
+        onToggleTerminal={() => setTerminalOpen(true)}
+      />
+
+      <TerminalOverlay
+        isOpen={terminalOpen}
+        onClose={() => setTerminalOpen(false)}
+        onOpenAgent={() => scrollToSection("agent")}
+        onUnlockAchievement={(ach) => setUnlockedAchievement(ach)}
+      />
+
+      <CaseStudyModal
+        project={selectedProject}
+        onClose={() => setSelectedProject(null)}
+        onUnlockAchievement={(ach) => setUnlockedAchievement(ach)}
+      />
+
+      <ArticleReaderModal
+        article={selectedArticle}
+        onClose={() => setSelectedArticle(null)}
+      />
+
+      <CalendlyModal
+        isOpen={bookingModalOpen}
+        onClose={() => setBookingModalOpen(false)}
+      />
+
+      <AchievementToast
+        achievement={unlockedAchievement}
+        onClose={() => setUnlockedAchievement(null)}
+      />
     </div>
   );
 }
